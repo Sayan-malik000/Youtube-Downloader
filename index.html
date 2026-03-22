@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>YTDown – YouTube Downloader App</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red:#FF2D2D;--red-dark:#E00000;--red-soft:#FF6B6B;--red-ultra-soft:#FFF0F0;
+    --green:#22C55E;--green-soft:#DCFCE7;
+    --bg:#F8F9FB;--surface:#FFFFFF;--surface2:#F2F3F7;--border:#E8EAEF;
+    --text-primary:#0F172A;--text-secondary:#64748B;--text-muted:#94A3B8;
+    --shadow-sm:0 2px 8px rgba(0,0,0,0.06);--shadow-md:0 8px 24px rgba(0,0,0,0.1);
+    --shadow-red:0 8px 24px rgba(255,45,45,0.28);
+    --radius-sm:12px;--radius-md:18px;--radius-lg:24px;
+    --font-display:'Syne',sans-serif;--font-body:'Nunito',sans-serif;--nav-h:72px;
+  }
+  .dark{
+    --bg:#0D0F14;--surface:#161B24;--surface2:#1E2535;--border:#2A3347;
+    --text-primary:#F1F5F9;--text-secondary:#94A3B8;--text-muted:#475569;
+    --shadow-sm:0 2px 8px rgba(0,0,0,0.3);--shadow-md:0 8px 24px rgba(0,0,0,0.4);
+    --red-ultra-soft:#1A0808;--green-soft:#052012;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{font-family:var(--font-body);background:#1a1a2e;display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px;}
+  .phone-shell{width:390px;height:844px;background:var(--bg);border-radius:50px;box-shadow:0 40px 120px rgba(0,0,0,0.6),0 0 0 2px #333,inset 0 0 0 1px rgba(255,255,255,0.05);overflow:hidden;position:relative;transition:background 0.3s;}
+  .status-bar{height:44px;background:var(--surface);display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-size:12px;font-weight:700;color:var(--text-primary);transition:background 0.3s,color 0.3s;border-bottom:1px solid var(--border);}
+  .status-bar .time{font-family:var(--font-display);font-size:14px;}
+  .status-icons{display:flex;gap:6px;align-items:center;}
+  .status-icons svg{width:16px;height:16px;fill:var(--text-primary);opacity:0.8;}
+  .screens{height:calc(844px - 44px);position:relative;overflow:hidden;}
+  .screen{position:absolute;top:0;left:0;right:0;bottom:0;background:var(--bg);display:flex;flex-direction:column;transition:all 0.35s cubic-bezier(0.4,0,0.2,1);opacity:0;pointer-events:none;transform:translateX(40px);}
+  .screen.active{opacity:1;pointer-events:all;transform:translateX(0);}
+  .screen-content{flex:1;overflow-y:auto;overflow-x:hidden;padding-bottom:var(--nav-h);scrollbar-width:none;}
+  .screen-content::-webkit-scrollbar{display:none;}
+
+  /* NAV – 4 items */
+  .bottom-nav{position:absolute;bottom:0;left:0;right:0;height:var(--nav-h);background:var(--surface);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-around;padding:0 8px 8px;z-index:100;transition:background 0.3s,border 0.3s;box-shadow:0 -4px 20px rgba(0,0,0,0.06);}
+  .nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 12px;border-radius:16px;cursor:pointer;transition:all 0.2s;flex:1;}
+  .nav-item:active{transform:scale(0.92);}
+  .nav-item svg{width:22px;height:22px;transition:all 0.2s;}
+  .nav-item span{font-size:10px;font-weight:700;color:var(--text-muted);transition:all 0.2s;}
+  .nav-item.active svg{fill:var(--red);stroke:var(--red);}
+  .nav-item.active span{color:var(--red);}
+  .nav-item:not(.active) svg{fill:none;stroke:var(--text-muted);stroke-width:1.8;}
+
+  /* SHARED HEADER */
+  .screen-header{background:var(--surface);padding:20px 24px 18px;border-bottom:1px solid var(--border);transition:background 0.3s;}
+  .screen-title{font-family:var(--font-display);font-size:22px;color:var(--text-primary);transition:color 0.3s;}
+  .screen-subtitle{font-size:12px;color:var(--text-muted);font-weight:600;margin-top:4px;}
+
+  /* ════ HOME ════ */
+  .home-header{background:var(--surface);padding:20px 24px 24px;text-align:center;border-bottom:1px solid var(--border);transition:background 0.3s;}
+  .logo-wrap{display:inline-flex;align-items:center;gap:10px;margin-bottom:20px;}
+  .logo-icon{width:44px;height:44px;background:var(--red);border-radius:14px;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-red);}
+  .logo-icon svg{width:24px;height:24px;fill:white;}
+  .logo-text{font-family:var(--font-display);font-size:22px;color:var(--text-primary);letter-spacing:-0.5px;transition:color 0.3s;}
+  .logo-text span{color:var(--red);}
+  .search-bar{display:flex;align-items:center;background:var(--surface2);border:2px solid var(--border);border-radius:var(--radius-md);padding:0 16px;gap:10px;transition:border 0.2s,background 0.3s;height:54px;}
+  .search-bar:focus-within{border-color:var(--red);background:var(--surface);box-shadow:0 0 0 4px rgba(255,45,45,0.08);}
+  .search-bar svg.link-icon{width:20px;height:20px;fill:none;stroke:var(--text-muted);stroke-width:2;flex-shrink:0;}
+  .search-bar input{flex:1;border:none;outline:none;background:transparent;font-family:var(--font-body);font-size:14px;font-weight:600;color:var(--text-primary);}
+  .search-bar input::placeholder{color:var(--text-muted);font-weight:600;}
+  .paste-btn{background:var(--red-ultra-soft);color:var(--red);border:none;border-radius:10px;padding:6px 12px;font-family:var(--font-body);font-size:12px;font-weight:800;cursor:pointer;transition:all 0.18s;flex-shrink:0;}
+  .paste-btn:active{transform:scale(0.93);background:var(--red);color:white;}
+
+  /* Format picker */
+  .format-picker{display:none;margin-top:14px;gap:10px;}
+  .format-picker.visible{display:flex;}
+  .fmt-btn{flex:1;height:54px;border:2px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;transition:all 0.2s;font-family:var(--font-body);}
+  .fmt-btn:active{transform:scale(0.95);}
+  .fmt-btn.selected{border-color:var(--red);background:var(--red-ultra-soft);}
+  .fmt-btn .fmt-icon{font-size:18px;}
+  .fmt-btn .fmt-label{font-size:11px;font-weight:800;color:var(--text-secondary);transition:color 0.2s;}
+  .fmt-btn.selected .fmt-label{color:var(--red);}
+
+  .dl-now-btn{width:100%;height:56px;background:var(--red);color:white;border:none;border-radius:var(--radius-md);font-family:var(--font-display);font-size:16px;font-weight:800;letter-spacing:0.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;box-shadow:var(--shadow-red);transition:all 0.2s;}
+  .dl-now-btn:active{transform:scale(0.97);box-shadow:none;}
+  .dl-now-btn svg{width:20px;height:20px;fill:none;stroke:white;stroke-width:2.2;}
+
+  .quick-tips{padding:20px 24px;}
+  .section-label{font-size:11px;font-weight:800;color:var(--text-muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:14px;}
+  .tip-card{background:var(--surface);border-radius:var(--radius-sm);padding:14px 16px;display:flex;align-items:center;gap:14px;margin-bottom:10px;border:1px solid var(--border);box-shadow:var(--shadow-sm);transition:background 0.3s,border 0.3s;}
+  .tip-icon{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+  .tip-icon.red{background:var(--red-ultra-soft);}
+  .tip-icon.green{background:var(--green-soft);}
+  .tip-title{font-size:13px;font-weight:800;color:var(--text-primary);transition:color 0.3s;}
+  .tip-sub{font-size:11px;color:var(--text-muted);font-weight:600;margin-top:2px;}
+
+  /* ════ QUALITY SCREEN ════ */
+  .result-header{background:var(--surface);padding:16px 24px;border-bottom:1px solid var(--border);transition:background 0.3s;}
+  .back-row{display:flex;align-items:center;gap:10px;margin-bottom:16px;cursor:pointer;}
+  .back-row svg{width:20px;height:20px;fill:none;stroke:var(--text-primary);stroke-width:2.5;}
+  .back-row span{font-size:14px;font-weight:700;color:var(--text-primary);transition:color 0.3s;}
+  .thumb-row{display:flex;gap:14px;align-items:flex-start;}
+  .thumb-img{width:100px;height:62px;border-radius:var(--radius-sm);flex-shrink:0;background:linear-gradient(135deg,#FF2D2D 0%,#FF6B35 100%);display:flex;align-items:center;justify-content:center;font-size:28px;position:relative;}
+  .thumb-img::after{content:'';position:absolute;inset:0;background:rgba(0,0,0,0.15);border-radius:var(--radius-sm);}
+  .thumb-info{flex:1;}
+  .thumb-title{font-size:13px;font-weight:800;color:var(--text-primary);line-height:1.4;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color 0.3s;}
+  .thumb-meta{display:flex;gap:8px;flex-wrap:wrap;}
+  .meta-badge{background:var(--surface2);color:var(--text-secondary);border-radius:8px;padding:3px 9px;font-size:10px;font-weight:700;transition:background 0.3s,color 0.3s;}
+  .quality-list{padding:16px 24px 0;}
+  .quality-sub{margin-bottom:12px;font-size:11px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;}
+  .quality-item{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:2px solid var(--border);border-radius:var(--radius-sm);padding:16px 18px;margin-bottom:10px;cursor:pointer;transition:all 0.2s;}
+  .quality-item:active{transform:scale(0.98);}
+  .quality-item.selected{border-color:var(--red);background:var(--red-ultra-soft);}
+  .quality-left{display:flex;align-items:center;gap:12px;}
+  .quality-radio{width:20px;height:20px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0;}
+  .quality-item.selected .quality-radio{border-color:var(--red);background:var(--red);}
+  .quality-item.selected .quality-radio::after{content:'';width:8px;height:8px;border-radius:50%;background:white;}
+  .quality-name{font-size:14px;font-weight:800;color:var(--text-primary);transition:color 0.3s;}
+  .quality-desc{font-size:11px;color:var(--text-muted);font-weight:600;margin-top:2px;}
+  .quality-right{text-align:right;}
+  .quality-size{font-size:13px;font-weight:800;color:var(--text-secondary);transition:color 0.3s;}
+  .quality-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:6px;margin-top:4px;display:inline-block;}
+  .badge-rec{background:var(--green-soft);color:var(--green);}
+  .badge-hd{background:var(--red-ultra-soft);color:var(--red);}
+  .dl-btn-wrap{padding:16px 24px 8px;}
+  .dl-btn{width:100%;height:58px;background:var(--red);color:white;border:none;border-radius:var(--radius-md);font-family:var(--font-display);font-size:16px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:var(--shadow-red);transition:all 0.2s;letter-spacing:0.5px;}
+  .dl-btn:active{transform:scale(0.97);box-shadow:none;}
+  .dl-btn svg{width:20px;height:20px;fill:none;stroke:white;stroke-width:2.5;}
+
+  /* ════ DOWNLOADING ════ */
+  .progress-top{background:var(--surface);padding:20px 24px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);transition:background 0.3s;}
+  .progress-top-title{font-family:var(--font-display);font-size:18px;color:var(--text-primary);transition:color 0.3s;}
+  .circle-progress-wrap{margin:40px auto 30px;position:relative;width:180px;height:180px;}
+  .circle-bg{fill:none;stroke:var(--surface2);stroke-width:10;}
+  .circle-fill{fill:none;stroke:var(--red);stroke-width:10;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;stroke-dasharray:502;stroke-dashoffset:502;filter:drop-shadow(0 0 8px rgba(255,45,45,0.5));transition:stroke-dashoffset 0.15s linear;}
+  .progress-pct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .pct-num{font-family:var(--font-display);font-size:42px;color:var(--text-primary);line-height:1;transition:color 0.3s;}
+  .pct-sym{font-size:18px;color:var(--text-muted);font-weight:700;}
+  .dl-filename{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 18px;width:100%;display:flex;align-items:center;gap:12px;margin:0 0 14px;transition:background 0.3s,border 0.3s;}
+  .dl-filename svg{width:20px;height:20px;fill:none;stroke:var(--red);stroke-width:2;flex-shrink:0;}
+  .dl-filename-text{font-size:13px;font-weight:700;color:var(--text-primary);transition:color 0.3s;}
+  .dl-filename-sub{font-size:11px;color:var(--text-muted);font-weight:600;margin-top:2px;}
+  .dl-status{font-size:13px;font-weight:700;color:var(--text-muted);text-align:center;margin-bottom:6px;}
+  .dl-status .dot{display:inline-block;width:6px;height:6px;background:var(--red);border-radius:50%;margin-right:6px;animation:blink 1s infinite;}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+  .dl-speed{font-size:12px;color:var(--text-muted);font-weight:600;margin-bottom:24px;text-align:center;}
+  .control-btns{display:flex;gap:12px;width:100%;}
+  .ctrl-btn{flex:1;height:52px;border-radius:var(--radius-sm);border:none;font-family:var(--font-body);font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all 0.2s;}
+  .ctrl-btn:active{transform:scale(0.96);}
+  .ctrl-pause{background:var(--surface2);color:var(--text-primary);}
+  .ctrl-pause svg{width:18px;height:18px;fill:var(--text-secondary);}
+  .ctrl-cancel{background:var(--red-ultra-soft);color:var(--red);}
+  .ctrl-cancel svg{width:18px;height:18px;fill:none;stroke:var(--red);stroke-width:2;}
+
+  /* ════ COMPLETE ════ */
+  .complete-content{padding:40px 24px;display:flex;flex-direction:column;align-items:center;}
+  .checkmark-wrap{width:100px;height:100px;background:var(--green-soft);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:30px auto 24px;animation:popIn 0.5s cubic-bezier(0.34,1.56,0.64,1) forwards;}
+  @keyframes popIn{0%{transform:scale(0)}100%{transform:scale(1)}}
+  .checkmark-wrap svg{width:52px;height:52px;stroke:var(--green);stroke-width:3;fill:none;stroke-dasharray:100;stroke-dashoffset:100;animation:drawCheck 0.5s 0.3s ease forwards;}
+  @keyframes drawCheck{to{stroke-dashoffset:0}}
+  .complete-title{font-family:var(--font-display);font-size:22px;color:var(--text-primary);text-align:center;margin-bottom:8px;transition:color 0.3s;}
+  .complete-sub{font-size:13px;color:var(--text-muted);text-align:center;font-weight:600;margin-bottom:32px;}
+  .complete-file-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);padding:16px 20px;width:100%;margin-bottom:24px;transition:background 0.3s,border 0.3s;}
+  .cfc-row{display:flex;align-items:center;gap:14px;}
+  .cfc-icon{width:48px;height:48px;background:var(--red-ultra-soft);border-radius:14px;display:flex;align-items:center;justify-content:center;}
+  .cfc-icon svg{width:24px;height:24px;fill:none;stroke:var(--red);stroke-width:2;}
+  .cfc-name{font-size:14px;font-weight:800;color:var(--text-primary);transition:color 0.3s;}
+  .cfc-meta{font-size:11px;color:var(--text-muted);font-weight:600;margin-top:3px;}
+  .action-btns{display:flex;flex-direction:column;gap:10px;width:100%;}
+  .act-btn{width:100%;height:54px;border-radius:var(--radius-sm);border:none;font-family:var(--font-body);font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:all 0.2s;}
+  .act-btn:active{transform:scale(0.97);}
+  .act-primary{background:var(--green);color:white;}
+  .act-secondary{background:var(--surface2);color:var(--text-primary);}
+  .act-outline{background:transparent;color:var(--red);border:2px solid var(--red);}
+  .act-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;}
+
+  /* ════ DOWNLOADS LIST ════ */
+  .dl-item{display:flex;align-items:center;gap:14px;padding:14px 20px;background:var(--surface);border-bottom:1px solid var(--border);transition:background 0.3s;}
+  .dl-thumb{width:54px;height:40px;border-radius:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:20px;}
+  .dl-thumb.music{background:linear-gradient(135deg,#667eea,#764ba2);}
+  .dl-thumb.video{background:linear-gradient(135deg,#f7971e,#FF2D2D);}
+  .dl-info{flex:1;min-width:0;}
+  .dl-title{font-size:13px;font-weight:800;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color 0.3s;}
+  .dl-sub{font-size:11px;color:var(--text-muted);font-weight:600;margin-top:3px;}
+  .dl-actions{display:flex;gap:8px;}
+  .icon-btn{width:34px;height:34px;border-radius:10px;background:var(--surface2);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all 0.18s;}
+  .icon-btn:active{transform:scale(0.9);}
+  .icon-btn svg{width:16px;height:16px;fill:none;stroke:var(--text-secondary);stroke-width:2;}
+  .dl-section-label{padding:14px 20px 6px;font-size:11px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;background:var(--bg);transition:background 0.3s;}
+
+  /* ════ YOUTUBE BROWSE ════ */
+  .yt-topbar{background:var(--surface);padding:14px 16px 12px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);transition:background 0.3s;position:sticky;top:0;z-index:10;}
+  .yt-logo{display:flex;align-items:center;gap:6px;flex:1;}
+  .yt-logo-icon{width:28px;height:20px;background:var(--red);border-radius:6px;display:flex;align-items:center;justify-content:center;}
+  .yt-logo-icon svg{width:16px;height:16px;fill:white;}
+  .yt-logo-text{font-family:var(--font-display);font-size:17px;color:var(--text-primary);transition:color 0.3s;}
+  .yt-search{display:flex;align-items:center;background:var(--surface2);border:1.5px solid var(--border);border-radius:50px;padding:0 14px;gap:8px;height:38px;flex:2;transition:border 0.2s,background 0.3s;}
+  .yt-search:focus-within{border-color:var(--red);background:var(--surface);}
+  .yt-search svg{width:15px;height:15px;fill:none;stroke:var(--text-muted);stroke-width:2;flex-shrink:0;}
+  .yt-search input{flex:1;border:none;outline:none;background:transparent;font-family:var(--font-body);font-size:13px;font-weight:600;color:var(--text-primary);}
+  .yt-search input::placeholder{color:var(--text-muted);}
+  .yt-chips{display:flex;gap:8px;padding:12px 16px;overflow-x:auto;scrollbar-width:none;background:var(--surface);border-bottom:1px solid var(--border);transition:background 0.3s;}
+  .yt-chips::-webkit-scrollbar{display:none;}
+  .chip{flex-shrink:0;padding:6px 16px;border-radius:50px;font-size:12px;font-weight:800;cursor:pointer;transition:all 0.18s;border:1.5px solid var(--border);background:var(--surface2);color:var(--text-secondary);}
+  .chip.active{background:var(--red);color:white;border-color:var(--red);}
+  .chip:active{transform:scale(0.94);}
+  .yt-grid{padding:16px;display:grid;grid-template-columns:1fr;gap:16px;}
+  .yt-card{background:var(--surface);border-radius:var(--radius-md);overflow:hidden;box-shadow:var(--shadow-sm);border:1px solid var(--border);cursor:pointer;transition:all 0.2s;}
+  .yt-card:active{transform:scale(0.98);}
+  .yt-thumb{width:100%;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;font-size:40px;position:relative;overflow:hidden;}
+  .yt-thumb-emoji{position:relative;z-index:1;font-size:40px;}
+  .yt-duration{position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.8);color:white;font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;z-index:2;font-family:var(--font-body);}
+  .yt-play-btn{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;background:rgba(0,0,0,0.6);border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:2;backdrop-filter:blur(4px);}
+  .yt-play-btn svg{width:20px;height:20px;fill:white;margin-left:3px;}
+  .yt-card-body{padding:12px 14px 10px;}
+  .yt-card-title{font-size:13px;font-weight:800;color:var(--text-primary);line-height:1.4;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color 0.3s;}
+  .yt-card-meta{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
+  .yt-avatar{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;}
+  .yt-channel{font-size:11px;font-weight:700;color:var(--text-muted);}
+  .yt-views{font-size:11px;color:var(--text-muted);font-weight:600;margin-left:auto;}
+  .yt-dl-strip{display:flex;gap:8px;padding:0 14px 14px;}
+  .yt-dl-btn{flex:1;height:36px;border:none;border-radius:10px;font-family:var(--font-body);font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all 0.18s;}
+  .yt-dl-btn:active{transform:scale(0.95);}
+  .yt-dl-music{background:linear-gradient(135deg,#667eea,#764ba2);color:white;}
+  .yt-dl-video{background:var(--red);color:white;}
+  .yt-dl-btn svg{width:13px;height:13px;fill:none;stroke:white;stroke-width:2.5;}
+
+  /* Download bottom sheet overlay */
+  .dl-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.55);z-index:200;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity 0.25s;backdrop-filter:blur(2px);}
+  .dl-overlay.show{opacity:1;pointer-events:all;}
+  .dl-sheet{background:var(--surface);border-radius:28px 28px 0 0;padding:20px 24px 32px;width:100%;transform:translateY(100%);transition:transform 0.3s cubic-bezier(0.4,0,0.2,1),background 0.3s;}
+  .dl-overlay.show .dl-sheet{transform:translateY(0);}
+  .sheet-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 20px;}
+  .sheet-thumb{display:flex;gap:14px;align-items:center;margin-bottom:20px;}
+  .sheet-thumb-img{width:80px;height:50px;border-radius:10px;background:linear-gradient(135deg,#FF2D2D,#FF6B35);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;}
+  .sheet-title{font-size:13px;font-weight:800;color:var(--text-primary);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:color 0.3s;}
+  .sheet-tabs{display:flex;background:var(--surface2);border-radius:10px;padding:3px;gap:3px;margin-bottom:14px;transition:background 0.3s;}
+  .sheet-tab{flex:1;height:36px;border:none;border-radius:8px;font-family:var(--font-body);font-size:12px;font-weight:800;cursor:pointer;background:transparent;color:var(--text-muted);transition:all 0.2s;}
+  .sheet-tab.active{background:var(--surface);color:var(--red);box-shadow:var(--shadow-sm);}
+  .sheet-label{font-size:11px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;}
+  .sheet-options{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;}
+  .sheet-opt{display:flex;align-items:center;justify-content:space-between;background:var(--surface2);border-radius:12px;padding:13px 16px;cursor:pointer;border:2px solid transparent;transition:all 0.18s;}
+  .sheet-opt:active{transform:scale(0.98);}
+  .sheet-opt.sel{background:var(--red-ultra-soft);border-color:var(--red);}
+  .sheet-opt-name{font-size:13px;font-weight:800;color:var(--text-primary);transition:color 0.3s;}
+  .sheet-opt-desc{font-size:11px;color:var(--text-muted);font-weight:600;}
+  .sheet-opt-size{font-size:12px;font-weight:800;color:var(--text-secondary);transition:color 0.3s;}
+  .sheet-dl-btn{width:100%;height:52px;background:var(--red);color:white;border:none;border-radius:var(--radius-sm);font-family:var(--font-display);font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:var(--shadow-red);transition:all 0.2s;}
+  .sheet-dl-btn:active{transform:scale(0.97);box-shadow:none;}
+  .sheet-dl-btn svg{width:18px;height:18px;fill:none;stroke:white;stroke-width:2.5;}
+
+  /* ════ SETTINGS ════ */
+  .settings-group-label{padding:18px 20px 8px;font-size:11px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;background:var(--bg);transition:background 0.3s;}
+  .settings-card{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border);transition:background 0.3s,border 0.3s;}
+  .setting-row{display:flex;align-items:center;gap:14px;padding:15px 20px;border-bottom:1px solid var(--border);cursor:pointer;transition:background 0.15s;}
+  .setting-row:last-child{border-bottom:none;}
+  .setting-row:active{background:var(--surface2);}
+  .setting-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:16px;}
+  .setting-info{flex:1;}
+  .setting-name{font-size:14px;font-weight:700;color:var(--text-primary);transition:color 0.3s;}
+  .setting-val{font-size:11px;color:var(--text-muted);font-weight:600;margin-top:2px;}
+  .setting-right{display:flex;align-items:center;gap:8px;}
+  .setting-right svg{width:16px;height:16px;fill:none;stroke:var(--text-muted);stroke-width:2.5;}
+  .toggle{width:46px;height:26px;background:var(--border);border-radius:13px;position:relative;cursor:pointer;transition:background 0.25s;}
+  .toggle.on{background:var(--red);}
+  .toggle::after{content:'';position:absolute;width:20px;height:20px;border-radius:50%;background:white;top:3px;left:3px;transition:all 0.25s cubic-bezier(0.34,1.56,0.64,1);box-shadow:0 2px 6px rgba(0,0,0,0.2);}
+  .toggle.on::after{transform:translateX(20px);}
+  .clear-btn{width:calc(100% - 40px);margin:8px 20px 0;height:50px;background:var(--red-ultra-soft);color:var(--red);border:1.5px solid rgba(255,45,45,0.2);border-radius:var(--radius-sm);font-family:var(--font-body);font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all 0.2s;}
+  .clear-btn:active{background:var(--red);color:white;transform:scale(0.97);}
+  .clear-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;}
+  .about-card{margin:16px 20px;background:linear-gradient(135deg,var(--red) 0%,#FF6B35 100%);border-radius:var(--radius-md);padding:20px;display:flex;align-items:center;gap:14px;}
+  .about-logo{width:52px;height:52px;background:rgba(255,255,255,0.15);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;}
+  .about-name{font-family:var(--font-display);font-size:18px;color:white;}
+  .about-ver{font-size:12px;color:rgba(255,255,255,0.7);font-weight:600;margin-top:4px;}
+
+  @media(max-width:420px){.phone-shell{width:100%;height:100vh;border-radius:0;}body{padding:0;}}
+</style>
+</head>
+<body>
+<div class="phone-shell" id="app">
+
+  <div class="status-bar">
+    <span class="time">9:41</span>
+    <div class="status-icons">
+      <svg viewBox="0 0 24 24"><rect x="1" y="16" width="3" height="5" rx="1"/><rect x="6" y="11" width="3" height="10" rx="1"/><rect x="11" y="7" width="3" height="14" rx="1"/><rect x="16" y="3" width="3" height="18" rx="1" opacity="0.3"/></svg>
+      <svg viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2" stroke="currentColor" fill="none" stroke-width="1.5"/><rect x="20" y="10" width="2" height="4" rx="1"/><rect x="4" y="9" width="12" height="6" rx="1" fill="currentColor"/></svg>
+    </div>
+  </div>
+
+  <div class="screens">
+
+    <!-- ══ HOME ══ -->
+    <div class="screen active" id="screen-home">
+      <div class="screen-content">
+        <div class="home-header">
+          <div class="logo-wrap">
+            <div class="logo-icon">
+              <svg viewBox="0 0 24 24"><path d="M23 7a3 3 0 0 0-2.1-2.1C18.9 4.4 12 4.4 12 4.4s-6.9 0-8.9.5A3 3 0 0 0 1 7a31 31 0 0 0-.5 5 31 31 0 0 0 .5 5A3 3 0 0 0 3.1 19C5.1 19.5 12 19.5 12 19.5s6.9 0 8.9-.5A3 3 0 0 0 23 17a31 31 0 0 0 .5-5A31 31 0 0 0 23 7z"/><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" fill="white"/></svg>
+            </div>
+            <span class="logo-text">YT<span>Down</span></span>
+          </div>
+
+          <div class="search-bar" id="homeSearchBar">
+            <svg class="link-icon" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            <input type="text" id="linkInput" placeholder="Paste YouTube link here…" readonly>
+            <button class="paste-btn" onclick="pasteLink()">PASTE</button>
+          </div>
+
+          <!-- Revealed after paste -->
+          <div class="format-picker" id="formatPicker">
+            <button class="fmt-btn selected" id="fmtMusic" onclick="selectFmt('music')">
+              <span class="fmt-icon">🎵</span>
+              <span class="fmt-label">Music</span>
+            </button>
+            <button class="fmt-btn" id="fmtVideo" onclick="selectFmt('video')">
+              <span class="fmt-icon">🎬</span>
+              <span class="fmt-label">Video</span>
+            </button>
+          </div>
+
+          <button class="dl-now-btn" id="dlNowBtn" style="display:none" onclick="goDownloadNow()">
+            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download Now
+          </button>
+        </div>
+
+        <div class="quick-tips">
+          <div class="section-label">✨ How It Works</div>
+          <div class="tip-card"><div class="tip-icon red">🔗</div><div><div class="tip-title">1. Paste YouTube Link</div><div class="tip-sub">Tap PASTE – link detected automatically</div></div></div>
+          <div class="tip-card"><div class="tip-icon red">🎵</div><div><div class="tip-title">2. Choose Music or Video</div><div class="tip-sub">Select your format right on this screen</div></div></div>
+          <div class="tip-card"><div class="tip-icon green">⬇️</div><div><div class="tip-title">3. Tap Download Now</div><div class="tip-sub">Pick quality & download in seconds</div></div></div>
+          <div class="tip-card"><div class="tip-icon red">📺</div><div><div class="tip-title">Browse YouTube Tab</div><div class="tip-sub">Discover trending videos & download directly</div></div></div>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item active" onclick="switchScreen('home')"><svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg><span>Home</span></div>
+        <div class="nav-item" onclick="switchScreen('downloads')"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Downloads</span></div>
+        <div class="nav-item" onclick="switchScreen('youtube')"><svg viewBox="0 0 24 24"><path d="M23 7a3 3 0 0 0-2.1-2.1C18.9 4.4 12 4.4 12 4.4s-6.9 0-8.9.5A3 3 0 0 0 1 7a31 31 0 0 0-.5 5 31 31 0 0 0 .5 5A3 3 0 0 0 3.1 19C5.1 19.5 12 19.5 12 19.5s6.9 0 8.9-.5A3 3 0 0 0 23 17a31 31 0 0 0 .5-5A31 31 0 0 0 23 7z"/><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02"/></svg><span>YouTube</span></div>
+        <div class="nav-item" onclick="switchScreen('settings')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></div>
+      </div>
+    </div>
+
+    <!-- ══ QUALITY SELECT ══ -->
+    <div class="screen" id="screen-quality">
+      <div class="result-header">
+        <div class="back-row" onclick="switchScreen('home')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg><span>Back</span></div>
+        <div class="thumb-row">
+          <div class="thumb-img" id="q-thumb-emoji">🎵</div>
+          <div class="thumb-info">
+            <div class="thumb-title">Lofi Hip Hop Radio – Beats to Relax / Study To</div>
+            <div class="thumb-meta"><span class="meta-badge">⏱ 3:24</span><span class="meta-badge">👁 142M</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="screen-content">
+        <div id="q-music" class="quality-list">
+          <div class="quality-sub">🎵 Select Audio Quality</div>
+          <div class="quality-item" onclick="selectQuality(this)"><div class="quality-left"><div class="quality-radio"></div><div><div class="quality-name">Low Quality</div><div class="quality-desc">128 kbps · MP3</div></div></div><div class="quality-right"><div class="quality-size">3.1 MB</div></div></div>
+          <div class="quality-item selected" onclick="selectQuality(this)"><div class="quality-left"><div class="quality-radio"></div><div><div class="quality-name">Medium Quality</div><div class="quality-desc">256 kbps · MP3</div></div></div><div class="quality-right"><div class="quality-size">6.2 MB</div><div class="quality-badge badge-rec">Recommended</div></div></div>
+          <div class="quality-item" onclick="selectQuality(this)"><div class="quality-left"><div class="quality-radio"></div><div><div class="quality-name">High Quality</div><div class="quality-desc">320 kbps · MP3</div></div></div><div class="quality-right"><div class="quality-size">7.8 MB</div></div></div>
+        </div>
+        <div id="q-video" class="quality-list" style="display:none">
+          <div class="quality-sub">🎬 Select Video Quality</div>
+          <div class="quality-item" onclick="selectQuality(this)"><div class="quality-left"><div class="quality-radio"></div><div><div class="quality-name">360p</div><div class="quality-desc">Standard · MP4</div></div></div><div class="quality-right"><div class="quality-size">28 MB</div></div></div>
+          <div class="quality-item" onclick="selectQuality(this)"><div class="quality-left"><div class="quality-radio"></div><div><div class="quality-name">480p</div><div class="quality-desc">Standard · MP4</div></div></div><div class="quality-right"><div class="quality-size">52 MB</div></div></div>
+          <div class="quality-item selected" onclick="selectQuality(this)"><div class="quality-left"><div class="quality-radio"></div><div><div class="quality-name">720p HD</div><div class="quality-desc">High Definition · MP4</div></div></div><div class="quality-right"><div class="quality-size">95 MB</div><div class="quality-badge badge-rec">Recommended</div></div></div>
+          <div class="quality-item" onclick="selectQuality(this)"><div class="quality-left"><div class="quality-radio"></div><div><div class="quality-name">1080p Full HD</div><div class="quality-desc">Full HD · MP4</div></div></div><div class="quality-right"><div class="quality-size">180 MB</div><div class="quality-badge badge-hd">HD</div></div></div>
+          <div class="quality-item" onclick="selectQuality(this)"><div class="quality-left"><div class="quality-radio"></div><div><div class="quality-name">4K Ultra HD</div><div class="quality-desc">Ultra HD · MP4</div></div></div><div class="quality-right"><div class="quality-size">640 MB</div><div class="quality-badge badge-hd">4K</div></div></div>
+        </div>
+        <div class="dl-btn-wrap">
+          <button class="dl-btn" onclick="goDownload()">
+            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download Now
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ DOWNLOADING ══ -->
+    <div class="screen" id="screen-downloading">
+      <div class="progress-top">
+        <svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:var(--text-primary);stroke-width:2.5"><polyline points="15 18 9 12 15 6"/></svg>
+        <span class="progress-top-title">Downloading…</span>
+      </div>
+      <div class="screen-content">
+        <div style="padding:0 24px;display:flex;flex-direction:column;align-items:center;">
+          <div class="circle-progress-wrap">
+            <svg width="180" height="180" viewBox="0 0 180 180">
+              <circle class="circle-bg" cx="90" cy="90" r="80"/>
+              <circle class="circle-fill" cx="90" cy="90" r="80"/>
+            </svg>
+            <div class="progress-pct"><span class="pct-num" id="pct-counter">0</span><span class="pct-sym">%</span></div>
+          </div>
+          <div class="dl-filename">
+            <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            <div><div class="dl-filename-text">Lofi Hip Hop Radio – Beats to Relax.mp3</div><div class="dl-filename-sub">256 kbps · MP3 · 6.2 MB total</div></div>
+          </div>
+          <div class="dl-status"><span class="dot"></span>Downloading…</div>
+          <div class="dl-speed">⚡ 1.8 MB/s · About 3 seconds left</div>
+          <div class="control-btns">
+            <button class="ctrl-btn ctrl-pause" id="pause-btn" onclick="togglePause()">
+              <svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>Pause
+            </button>
+            <button class="ctrl-btn ctrl-cancel" onclick="switchScreen('home')">
+              <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Cancel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ COMPLETE ══ -->
+    <div class="screen" id="screen-complete">
+      <div class="screen-content">
+        <div class="complete-content">
+          <div class="checkmark-wrap"><svg viewBox="0 0 52 52"><polyline points="14 26 22 34 38 18"/></svg></div>
+          <div class="complete-title">Download Complete! 🎉</div>
+          <div class="complete-sub">Your file has been saved successfully.</div>
+          <div class="complete-file-card"><div class="cfc-row"><div class="cfc-icon"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div><div><div class="cfc-name">Lofi Hip Hop Radio – Beats to Relax.mp3</div><div class="cfc-meta">256 kbps · MP3 · 6.2 MB · Saved to Music/</div></div></div></div>
+          <div class="action-btns">
+            <button class="act-btn act-primary"><svg viewBox="0 0 24 24" style="stroke:white"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>Open File</button>
+            <button class="act-btn act-secondary"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>Share File</button>
+            <button class="act-btn act-outline" onclick="switchScreen('home')">↩ Download Another</button>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-item" onclick="switchScreen('home')"><svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg><span>Home</span></div>
+        <div class="nav-item active" onclick="switchScreen('downloads')"><svg viewBox="0 0 24 24" style="fill:var(--red)"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10" style="fill:white"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span style="color:var(--red)">Downloads</span></div>
+        <div class="nav-item" onclick="switchScreen('youtube')"><svg viewBox="0 0 24 24"><path d="M23 7a3 3 0 0 0-2.1-2.1C18.9 4.4 12 4.4 12 4.4s-6.9 0-8.9.5A3 3 0 0 0 1 7a31 31 0 0 0-.5 5 31 31 0 0 0 .5 5A3 3 0 0 0 3.1 19C5.1 19.5 12 19.5 12 19.5s6.9 0 8.9-.5A3 3 0 0 0 23 17a31 31 0 0 0 .5-5A31 31 0 0 0 23 7z"/><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02"/></svg><span>YouTube</span></div>
+        <div class="nav-item" onclick="switchScreen('settings')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></div>
+      </div>
+    </div>
+
+    <!-- ══ DOWNLOADS LIST ══ -->
+    <div class="screen" id="screen-downloads">
+      <div class="screen-header"><div class="screen-title">Downloads</div><div class="screen-subtitle">6 files · 312 MB used</div></div>
+      <div class="screen-content">
+        <div class="dl-section-label">TODAY</div>
+        <div class="dl-item"><div class="dl-thumb music">🎵</div><div class="dl-info"><div class="dl-title">Lofi Hip Hop Radio – Study Beats</div><div class="dl-sub">MP3 · 256 kbps · 6.2 MB</div></div><div class="dl-actions"><button class="icon-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></button><button class="icon-btn"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button></div></div>
+        <div class="dl-item"><div class="dl-thumb video">🎬</div><div class="dl-info"><div class="dl-title">How to Make Perfect Pasta – Gordon Ramsay</div><div class="dl-sub">MP4 · 720p HD · 95 MB</div></div><div class="dl-actions"><button class="icon-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></button><button class="icon-btn"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button></div></div>
+        <div class="dl-section-label">YESTERDAY</div>
+        <div class="dl-item"><div class="dl-thumb music">🎵</div><div class="dl-info"><div class="dl-title">Blinding Lights – The Weeknd</div><div class="dl-sub">MP3 · 320 kbps · 7.8 MB</div></div><div class="dl-actions"><button class="icon-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></button><button class="icon-btn"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button></div></div>
+        <div class="dl-item"><div class="dl-thumb video">🎬</div><div class="dl-info"><div class="dl-title">Full Body Workout – 30 Minutes No Equipment</div><div class="dl-sub">MP4 · 1080p · 180 MB</div></div><div class="dl-actions"><button class="icon-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></button><button class="icon-btn"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button></div></div>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-item" onclick="switchScreen('home')"><svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg><span>Home</span></div>
+        <div class="nav-item active" onclick="switchScreen('downloads')"><svg viewBox="0 0 24 24" style="fill:var(--red)"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10" style="fill:white"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span style="color:var(--red)">Downloads</span></div>
+        <div class="nav-item" onclick="switchScreen('youtube')"><svg viewBox="0 0 24 24"><path d="M23 7a3 3 0 0 0-2.1-2.1C18.9 4.4 12 4.4 12 4.4s-6.9 0-8.9.5A3 3 0 0 0 1 7a31 31 0 0 0-.5 5 31 31 0 0 0 .5 5A3 3 0 0 0 3.1 19C5.1 19.5 12 19.5 12 19.5s6.9 0 8.9-.5A3 3 0 0 0 23 17a31 31 0 0 0 .5-5A31 31 0 0 0 23 7z"/><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02"/></svg><span>YouTube</span></div>
+        <div class="nav-item" onclick="switchScreen('settings')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></div>
+      </div>
+    </div>
+
+    <!-- ══ YOUTUBE BROWSE ══ -->
+    <div class="screen" id="screen-youtube">
+      <!-- Bottom sheet overlay -->
+      <div class="dl-overlay" id="dlOverlay" onclick="closeDlSheet(event)">
+        <div class="dl-sheet" id="dlSheet">
+          <div class="sheet-handle"></div>
+          <div class="sheet-thumb">
+            <div class="sheet-thumb-img" id="sheet-emoji">🎵</div>
+            <div class="sheet-title" id="sheet-video-title">Video title</div>
+          </div>
+          <div class="sheet-tabs">
+            <button class="sheet-tab active" id="sht-music" onclick="switchSheetTab('music')">🎵 Music</button>
+            <button class="sheet-tab" id="sht-video" onclick="switchSheetTab('video')">🎬 Video</button>
+          </div>
+          <div class="sheet-label" id="sheet-type-label">AUDIO QUALITY</div>
+          <div class="sheet-options" id="sheet-music-opts">
+            <div class="sheet-opt" onclick="selectSheetOpt(this)"><div><div class="sheet-opt-name">Low – 128 kbps</div><div class="sheet-opt-desc">MP3 · Smallest size</div></div><div class="sheet-opt-size">3.1 MB</div></div>
+            <div class="sheet-opt sel" onclick="selectSheetOpt(this)"><div><div class="sheet-opt-name">Medium – 256 kbps</div><div class="sheet-opt-desc">MP3 · Recommended</div></div><div class="sheet-opt-size">6.2 MB</div></div>
+            <div class="sheet-opt" onclick="selectSheetOpt(this)"><div><div class="sheet-opt-name">High – 320 kbps</div><div class="sheet-opt-desc">MP3 · Best audio</div></div><div class="sheet-opt-size">7.8 MB</div></div>
+          </div>
+          <div class="sheet-options" id="sheet-video-opts" style="display:none">
+            <div class="sheet-opt" onclick="selectSheetOpt(this)"><div><div class="sheet-opt-name">360p</div><div class="sheet-opt-desc">MP4 · SD</div></div><div class="sheet-opt-size">28 MB</div></div>
+            <div class="sheet-opt sel" onclick="selectSheetOpt(this)"><div><div class="sheet-opt-name">720p HD</div><div class="sheet-opt-desc">MP4 · Recommended</div></div><div class="sheet-opt-size">95 MB</div></div>
+            <div class="sheet-opt" onclick="selectSheetOpt(this)"><div><div class="sheet-opt-name">1080p Full HD</div><div class="sheet-opt-desc">MP4 · Best quality</div></div><div class="sheet-opt-size">180 MB</div></div>
+          </div>
+          <button class="sheet-dl-btn" onclick="sheetDownload()">
+            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download Now
+          </button>
+        </div>
+      </div>
+
+      <div class="screen-content">
+        <div class="yt-topbar">
+          <div class="yt-logo">
+            <div class="yt-logo-icon"><svg viewBox="0 0 24 24"><path d="M23 7a3 3 0 0 0-2.1-2.1C18.9 4.4 12 4.4 12 4.4s-6.9 0-8.9.5A3 3 0 0 0 1 7a31 31 0 0 0-.5 5 31 31 0 0 0 .5 5A3 3 0 0 0 3.1 19C5.1 19.5 12 19.5 12 19.5s6.9 0 8.9-.5A3 3 0 0 0 23 17a31 31 0 0 0 .5-5A31 31 0 0 0 23 7z"/><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" fill="white"/></svg></div>
+            <span class="yt-logo-text">YouTube</span>
+          </div>
+          <div class="yt-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><input type="text" placeholder="Search videos…"></div>
+        </div>
+        <div class="yt-chips">
+          <div class="chip active" onclick="setChip(this)">All</div>
+          <div class="chip" onclick="setChip(this)">Music</div>
+          <div class="chip" onclick="setChip(this)">Gaming</div>
+          <div class="chip" onclick="setChip(this)">Study</div>
+          <div class="chip" onclick="setChip(this)">Cooking</div>
+          <div class="chip" onclick="setChip(this)">Fitness</div>
+          <div class="chip" onclick="setChip(this)">Tech</div>
+          <div class="chip" onclick="setChip(this)">Travel</div>
+        </div>
+        <div class="yt-grid">
+
+          <div class="yt-card">
+            <div class="yt-thumb" style="background:linear-gradient(135deg,#1a1a2e,#16213e)"><span class="yt-thumb-emoji">🎵</span><div class="yt-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div><div class="yt-duration">3:24:00</div></div>
+            <div class="yt-card-body"><div class="yt-card-title">Lofi Hip Hop Radio 📚 Beats to Relax / Study To – 24/7 Live Stream</div><div class="yt-card-meta"><div class="yt-avatar" style="background:#8B5CF6">🎵</div><span class="yt-channel">Lofi Girl</span><span class="yt-views">142M views</span></div></div>
+            <div class="yt-dl-strip">
+              <button class="yt-dl-btn yt-dl-music" onclick="openSheet('Lofi Hip Hop Radio – Beats to Relax','🎵')"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Music</button>
+              <button class="yt-dl-btn yt-dl-video" onclick="openSheet('Lofi Hip Hop Radio – Beats to Relax','🎵')"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Video</button>
+            </div>
+          </div>
+
+          <div class="yt-card">
+            <div class="yt-thumb" style="background:linear-gradient(135deg,#134e5e,#71b280)"><span class="yt-thumb-emoji">🍝</span><div class="yt-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div><div class="yt-duration">12:48</div></div>
+            <div class="yt-card-body"><div class="yt-card-title">How to Make Perfect Pasta – Gordon Ramsay's Ultimate Recipe</div><div class="yt-card-meta"><div class="yt-avatar" style="background:#EF4444">👨‍🍳</div><span class="yt-channel">Gordon Ramsay</span><span class="yt-views">38M views</span></div></div>
+            <div class="yt-dl-strip">
+              <button class="yt-dl-btn yt-dl-music" onclick="openSheet('How to Make Perfect Pasta – Gordon Ramsay','🍝')"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Music</button>
+              <button class="yt-dl-btn yt-dl-video" onclick="openSheet('How to Make Perfect Pasta – Gordon Ramsay','🍝')"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Video</button>
+            </div>
+          </div>
+
+          <div class="yt-card">
+            <div class="yt-thumb" style="background:linear-gradient(135deg,#f093fb,#f5576c)"><span class="yt-thumb-emoji">💪</span><div class="yt-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div><div class="yt-duration">32:10</div></div>
+            <div class="yt-card-body"><div class="yt-card-title">30-Minute Full Body Workout – No Equipment Needed at Home</div><div class="yt-card-meta"><div class="yt-avatar" style="background:#F59E0B">💪</div><span class="yt-channel">MadFit</span><span class="yt-views">22M views</span></div></div>
+            <div class="yt-dl-strip">
+              <button class="yt-dl-btn yt-dl-music" onclick="openSheet('30-Minute Full Body Workout – No Equipment','💪')"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Music</button>
+              <button class="yt-dl-btn yt-dl-video" onclick="openSheet('30-Minute Full Body Workout – No Equipment','💪')"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Video</button>
+            </div>
+          </div>
+
+          <div class="yt-card">
+            <div class="yt-thumb" style="background:linear-gradient(135deg,#4facfe,#00f2fe)"><span class="yt-thumb-emoji">🐍</span><div class="yt-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div><div class="yt-duration">1:02:15</div></div>
+            <div class="yt-card-body"><div class="yt-card-title">Python for Beginners – Full Course in 1 Hour (2024)</div><div class="yt-card-meta"><div class="yt-avatar" style="background:#3B82F6">💻</div><span class="yt-channel">Tech With Tim</span><span class="yt-views">9.4M views</span></div></div>
+            <div class="yt-dl-strip">
+              <button class="yt-dl-btn yt-dl-music" onclick="openSheet('Python for Beginners – Full Course 2024','🐍')"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Music</button>
+              <button class="yt-dl-btn yt-dl-video" onclick="openSheet('Python for Beginners – Full Course 2024','🐍')"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Video</button>
+            </div>
+          </div>
+
+          <div class="yt-card">
+            <div class="yt-thumb" style="background:linear-gradient(135deg,#fa709a,#fee140)"><span class="yt-thumb-emoji">✈️</span><div class="yt-play-btn"><svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg></div><div class="yt-duration">18:55</div></div>
+            <div class="yt-card-body"><div class="yt-card-title">Top 10 Places to Visit in Japan – Ultimate Travel Guide 2024</div><div class="yt-card-meta"><div class="yt-avatar" style="background:#10B981">✈️</div><span class="yt-channel">Mark Wiens</span><span class="yt-views">5.1M views</span></div></div>
+            <div class="yt-dl-strip">
+              <button class="yt-dl-btn yt-dl-music" onclick="openSheet('Top 10 Places to Visit in Japan – Travel Guide','✈️')"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Music</button>
+              <button class="yt-dl-btn yt-dl-video" onclick="openSheet('Top 10 Places to Visit in Japan – Travel Guide','✈️')"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Video</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item" onclick="switchScreen('home')"><svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg><span>Home</span></div>
+        <div class="nav-item" onclick="switchScreen('downloads')"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Downloads</span></div>
+        <div class="nav-item active" onclick="switchScreen('youtube')"><svg viewBox="0 0 24 24" style="fill:var(--red);stroke:var(--red)"><path d="M23 7a3 3 0 0 0-2.1-2.1C18.9 4.4 12 4.4 12 4.4s-6.9 0-8.9.5A3 3 0 0 0 1 7a31 31 0 0 0-.5 5 31 31 0 0 0 .5 5A3 3 0 0 0 3.1 19C5.1 19.5 12 19.5 12 19.5s6.9 0 8.9-.5A3 3 0 0 0 23 17a31 31 0 0 0 .5-5A31 31 0 0 0 23 7z"/><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" style="fill:white"/></svg><span style="color:var(--red)">YouTube</span></div>
+        <div class="nav-item" onclick="switchScreen('settings')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Settings</span></div>
+      </div>
+    </div>
+
+    <!-- ══ SETTINGS ══ -->
+    <div class="screen" id="screen-settings">
+      <div class="screen-header"><div class="screen-title">Settings</div><div class="screen-subtitle">Customize your experience</div></div>
+      <div class="screen-content">
+        <div class="settings-group-label">APPEARANCE</div>
+        <div class="settings-card">
+          <div class="setting-row" onclick="toggleDark()"><div class="setting-icon" style="background:#1E293B">🌙</div><div class="setting-info"><div class="setting-name">Dark Mode</div><div class="setting-val">Switch to dark interface</div></div><div class="setting-right"><div class="toggle" id="dark-toggle"></div></div></div>
+        </div>
+        <div class="settings-group-label">DOWNLOAD</div>
+        <div class="settings-card">
+          <div class="setting-row"><div class="setting-icon" style="background:#EFF6FF">📁</div><div class="setting-info"><div class="setting-name">Download Location</div><div class="setting-val">Internal Storage / Downloads</div></div><div class="setting-right"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+          <div class="setting-row"><div class="setting-icon" style="background:#FFF0F0">🎵</div><div class="setting-info"><div class="setting-name">Default Audio Quality</div><div class="setting-val">256 kbps (Medium)</div></div><div class="setting-right"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+          <div class="setting-row"><div class="setting-icon" style="background:#FFF0F0">🎬</div><div class="setting-info"><div class="setting-name">Default Video Quality</div><div class="setting-val">720p HD</div></div><div class="setting-right"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></div></div>
+          <div class="setting-row"><div class="setting-icon" style="background:#F0FDF4">📶</div><div class="setting-info"><div class="setting-name">WiFi Downloads Only</div><div class="setting-val">Save mobile data</div></div><div class="setting-right"><div class="toggle on"></div></div></div>
+        </div>
+        <div class="settings-group-label">STORAGE</div>
+        <button class="clear-btn"><svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>Clear Cache (48 MB)</button>
+        <div class="settings-group-label">ABOUT</div>
+        <div class="about-card"><div class="about-logo">📥</div><div><div class="about-name">YTDown</div><div class="about-ver">Version 2.2.0 · Made with ❤️</div></div></div>
+        <div style="height:20px"></div>
+      </div>
+      <div class="bottom-nav">
+        <div class="nav-item" onclick="switchScreen('home')"><svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg><span>Home</span></div>
+        <div class="nav-item" onclick="switchScreen('downloads')"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Downloads</span></div>
+        <div class="nav-item" onclick="switchScreen('youtube')"><svg viewBox="0 0 24 24"><path d="M23 7a3 3 0 0 0-2.1-2.1C18.9 4.4 12 4.4 12 4.4s-6.9 0-8.9.5A3 3 0 0 0 1 7a31 31 0 0 0-.5 5 31 31 0 0 0 .5 5A3 3 0 0 0 3.1 19C5.1 19.5 12 19.5 12 19.5s6.9 0 8.9-.5A3 3 0 0 0 23 17a31 31 0 0 0 .5-5A31 31 0 0 0 23 7z"/><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02"/></svg><span>YouTube</span></div>
+        <div class="nav-item active" onclick="switchScreen('settings')"><svg viewBox="0 0 24 24" style="fill:var(--red)"><circle cx="12" cy="12" r="3" style="fill:var(--surface)"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span style="color:var(--red)">Settings</span></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const screenMap={home:'screen-home',quality:'screen-quality',downloading:'screen-downloading',complete:'screen-complete',downloads:'screen-downloads',youtube:'screen-youtube',settings:'screen-settings'};
+  function switchScreen(n){const t=screenMap[n];if(!t)return;document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(t).classList.add('active');}
+
+  let selectedFmt='music';
+  function pasteLink(){
+    const input=document.getElementById('linkInput');
+    input.value='https://youtube.com/watch?v=dQw4w9WgXcQ';
+    const bar=document.getElementById('homeSearchBar');
+    bar.style.borderColor='var(--red)';bar.style.boxShadow='0 0 0 4px rgba(255,45,45,0.08)';
+    setTimeout(()=>{bar.style.borderColor='';bar.style.boxShadow='';},1200);
+    document.getElementById('formatPicker').classList.add('visible');
+    document.getElementById('dlNowBtn').style.display='flex';
+  }
+  function selectFmt(f){
+    selectedFmt=f;
+    document.getElementById('fmtMusic').classList.toggle('selected',f==='music');
+    document.getElementById('fmtVideo').classList.toggle('selected',f==='video');
+  }
+  function goDownloadNow(){
+    document.getElementById('q-music').style.display=selectedFmt==='music'?'block':'none';
+    document.getElementById('q-video').style.display=selectedFmt==='video'?'block':'none';
+    document.getElementById('q-thumb-emoji').textContent=selectedFmt==='music'?'🎵':'🎬';
+    switchScreen('quality');
+  }
+  function selectQuality(el){el.closest('.quality-list').querySelectorAll('.quality-item').forEach(i=>i.classList.remove('selected'));el.classList.add('selected');}
+
+  let dlInterval,pct=0,paused=false;
+  function goDownload(){
+    switchScreen('downloading');pct=0;paused=false;
+    document.getElementById('pct-counter').textContent='0';
+    document.querySelector('.circle-fill').style.strokeDashoffset=502;
+    clearInterval(dlInterval);
+    dlInterval=setInterval(()=>{
+      if(paused)return;
+      pct+=Math.floor(Math.random()*4)+1;
+      if(pct>=100){pct=100;clearInterval(dlInterval);document.getElementById('pct-counter').textContent='100';document.querySelector('.circle-fill').style.strokeDashoffset=80;setTimeout(()=>switchScreen('complete'),700);return;}
+      document.getElementById('pct-counter').textContent=pct;
+      document.querySelector('.circle-fill').style.strokeDashoffset=502-(pct/100)*422;
+    },110);
+  }
+  function togglePause(){
+    paused=!paused;
+    const btn=document.getElementById('pause-btn');
+    btn.innerHTML=paused
+      ?`<svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:var(--text-secondary)"><polygon points="5 3 19 12 5 21 5 3"/></svg> Resume`
+      :`<svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:var(--text-secondary)"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg> Pause`;
+  }
+
+  function openSheet(title,emoji){
+    document.getElementById('sheet-video-title').textContent=title;
+    document.getElementById('sheet-emoji').textContent=emoji;
+    switchSheetTab('music');
+    document.getElementById('dlOverlay').classList.add('show');
+  }
+  function closeDlSheet(e){if(e.target===document.getElementById('dlOverlay'))document.getElementById('dlOverlay').classList.remove('show');}
+  function switchSheetTab(tab){
+    document.getElementById('sht-music').classList.toggle('active',tab==='music');
+    document.getElementById('sht-video').classList.toggle('active',tab==='video');
+    document.getElementById('sheet-music-opts').style.display=tab==='music'?'flex':'none';
+    document.getElementById('sheet-video-opts').style.display=tab==='video'?'flex':'none';
+    document.getElementById('sheet-type-label').textContent=tab==='music'?'AUDIO QUALITY':'VIDEO QUALITY';
+  }
+  function selectSheetOpt(el){el.closest('.sheet-options').querySelectorAll('.sheet-opt').forEach(o=>o.classList.remove('sel'));el.classList.add('sel');}
+  function sheetDownload(){document.getElementById('dlOverlay').classList.remove('show');goDownload();}
+
+  function setChip(el){document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));el.classList.add('active');}
+
+  let dark=false;
+  function toggleDark(){dark=!dark;document.getElementById('app').classList.toggle('dark',dark);document.getElementById('dark-toggle').classList.toggle('on',dark);}
+</script>
+</body>
+</html>
